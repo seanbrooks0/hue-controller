@@ -23,6 +23,7 @@ export interface UseHueBridgeReturn {
   discover: () => Promise<void>
   pair: () => Promise<void>
   disconnect: () => void
+  connectManualIp: (ip: string) => void
   needsCertAcceptance: boolean
   certUrl: string | null
   isReconnecting: boolean
@@ -158,7 +159,7 @@ export function useHueBridge(): UseHueBridgeReturn {
 
       setStatus('pairing')
     } catch {
-      setError('Failed to discover bridges. Check your internet connection.')
+      setError('Auto-discovery failed. Enter your bridge IP manually below.')
       setStatus('disconnected')
     }
   }, [])
@@ -212,6 +213,29 @@ export function useHueBridge(): UseHueBridgeReturn {
     await poll()
   }, [bridgeIp, markConnected])
 
+  const connectManualIp = useCallback((ip: string) => {
+    const trimmed = ip.trim()
+    if (!trimmed) return
+    setBridgeIp(trimmed)
+    setError(null)
+    setNeedsCertAcceptance(false)
+
+    // If served over HTTPS, check cert
+    if (window.location.protocol === 'https:') {
+      setCertUrl(`https://${trimmed}`)
+      fetch(`https://${trimmed}/api`, { method: 'GET', signal: AbortSignal.timeout(5000) })
+        .then(() => {
+          setStatus('pairing')
+        })
+        .catch(() => {
+          setNeedsCertAcceptance(true)
+          setStatus('pairing')
+        })
+    } else {
+      setStatus('pairing')
+    }
+  }, [])
+
   const disconnect = useCallback(() => {
     setBridgeIp(null)
     setUsername(null)
@@ -238,6 +262,7 @@ export function useHueBridge(): UseHueBridgeReturn {
     discover,
     pair,
     disconnect,
+    connectManualIp,
     needsCertAcceptance,
     certUrl,
     isReconnecting,

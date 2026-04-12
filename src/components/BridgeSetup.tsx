@@ -1,4 +1,4 @@
-import { useEffect } from 'react'
+import { useEffect, useState } from 'react'
 import type { ConnectionStatus } from '../hooks/useHueBridge'
 
 export interface BridgeSetupProps {
@@ -8,6 +8,7 @@ export interface BridgeSetupProps {
   certUrl: string | null
   onDiscover: () => void
   onPair: () => void
+  onManualIp: (ip: string) => void
 }
 
 function StatusDot({ status }: { status: ConnectionStatus }) {
@@ -39,7 +40,9 @@ export function BridgeSetup({
   certUrl,
   onDiscover,
   onPair,
+  onManualIp,
 }: BridgeSetupProps) {
+  const [manualIp, setManualIp] = useState('')
   // Auto-discover on mount
   useEffect(() => {
     if (status === 'disconnected' && !error) {
@@ -140,6 +143,35 @@ export function BridgeSetup({
             >
               Try Again
             </button>
+          </div>
+        )}
+
+        {/* Manual IP entry — shown when discovery fails */}
+        {status === 'disconnected' && (
+          <div className="mt-6 border-t border-white/10 pt-6">
+            <p className="text-sm text-white/40">Or enter your bridge IP manually:</p>
+            <form
+              onSubmit={(e) => {
+                e.preventDefault()
+                onManualIp(manualIp)
+              }}
+              className="mt-3 flex gap-2"
+            >
+              <input
+                type="text"
+                value={manualIp}
+                onChange={(e) => setManualIp(e.target.value)}
+                placeholder="192.168.1.xxx"
+                className="min-w-0 flex-1 rounded-lg border border-white/10 bg-white/5 px-3 py-3 text-base text-white placeholder:text-white/20 focus:border-white/30 focus:outline-none"
+              />
+              <button
+                type="submit"
+                disabled={!manualIp.trim()}
+                className="rounded-lg bg-white/10 px-4 py-3 text-sm font-medium text-white active:bg-white/20 disabled:text-white/20"
+              >
+                Connect
+              </button>
+            </form>
           </div>
         )}
 

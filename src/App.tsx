@@ -40,6 +40,7 @@ function App() {
           certUrl={bridge.certUrl}
           onDiscover={bridge.discover}
           onPair={bridge.pair}
+          onManualIp={bridge.connectManualIp}
         />
       </div>
     )
